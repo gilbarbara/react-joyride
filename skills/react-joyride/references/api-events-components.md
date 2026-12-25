@@ -227,4 +227,4 @@ type LoaderRenderProps = {
 
 Set `loaderComponent={null}` on Props or Step to disable the loader entirely.
 
-Docs: https://v3.react-joyride.com/docs/custom-components
+Docs: https://react-joyride.com/docs/custom-components
