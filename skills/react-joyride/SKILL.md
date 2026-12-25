@@ -18,7 +18,7 @@ metadata:
 
 Create guided tours in React apps. Two public APIs: the `useJoyride()` hook (recommended) and the `<Joyride>` component.
 
-Online docs: https://v3.react-joyride.com
+Online docs: https://react-joyride.com
 
 ## Quick Start
 
@@ -72,7 +72,7 @@ function App() {
 
 The hook returns `{ controls, failures, on, state, step, Tour }`. Render `Tour` in your JSX.
 
-Docs: https://v3.react-joyride.com/docs/getting-started
+Docs: https://react-joyride.com/docs/getting-started
 
 ## Core Concepts
 
@@ -91,7 +91,7 @@ The tour has two state dimensions:
 - `beacon`: Pulsing indicator shown (skipped when `continuous` + navigating, `skipBeacon`, or `placement: 'center'`)
 - `tooltip`: The tooltip is visible and interactive
 
-Docs: https://v3.react-joyride.com/docs/how-it-works
+Docs: https://react-joyride.com/docs/how-it-works
 
 ## Step Configuration
 
@@ -142,7 +142,7 @@ const ref = useRef(null);
 
 All `Options` fields can be set globally via `options` prop or per-step. Per-step values override global.
 
-Docs: https://v3.react-joyride.com/docs/step | https://v3.react-joyride.com/docs/props/options
+Docs: https://react-joyride.com/docs/step | https://react-joyride.com/docs/props/options
 
 ## Uncontrolled vs Controlled
 
@@ -253,7 +253,7 @@ useEffect(() => {
 }, [on]);
 ```
 
-Docs: https://v3.react-joyride.com/docs/events
+Docs: https://react-joyride.com/docs/events
 
 ## Controls
 
@@ -272,7 +272,7 @@ Available via `useJoyride()` return value or `onEvent` second argument:
 | `open()` | Open tooltip for current step |
 | `info()` | Get current state |
 
-Docs: https://v3.react-joyride.com/docs/hook
+Docs: https://react-joyride.com/docs/hook
 
 ## Styling & Theming
 
@@ -307,7 +307,7 @@ Style keys: `arrow`, `beacon`, `beaconInner`, `beaconOuter`, `beaconWrapper`, `b
 
 See next section.
 
-Docs: https://v3.react-joyride.com/docs/props/styles
+Docs: https://react-joyride.com/docs/props/styles
 
 ## Custom Components
 
@@ -349,7 +349,7 @@ Receives `ArrowRenderProps`: `{ base, placement, size }`.
 
 Receives `LoaderRenderProps`: `{ step }`. Set to `null` to disable the loader.
 
-Docs: https://v3.react-joyride.com/docs/custom-components
+Docs: https://react-joyride.com/docs/custom-components
 
 ## Problem → Solution Guide
 
@@ -428,7 +428,7 @@ import { ACTIONS, EVENTS, LIFECYCLE, ORIGIN, STATUS } from 'react-joyride';
 import type { Step, Props, EventData, Controls, TooltipRenderProps } from 'react-joyride';
 ```
 
-Docs: https://v3.react-joyride.com/docs/exports
+Docs: https://react-joyride.com/docs/exports
 
 ## Reference Files
 

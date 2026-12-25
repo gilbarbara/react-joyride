@@ -144,7 +144,7 @@ interface FloatingOptions {
 }
 ```
 
-Docs: https://v3.react-joyride.com/docs/props/floating-options
+Docs: https://react-joyride.com/docs/props/floating-options
 
 ## Styles
 
@@ -175,4 +175,4 @@ interface Styles {
 
 Use `PartialDeep<Styles>` — only override what you need.
 
-Docs: https://v3.react-joyride.com/docs/props/styles
+Docs: https://react-joyride.com/docs/props/styles
