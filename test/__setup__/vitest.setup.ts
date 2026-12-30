@@ -1,10 +1,6 @@
-import '@testing-library/jest-dom';
-
-import * as matchers from 'jest-extended';
+import '@testing-library/jest-dom/vitest';
 
 import { noop } from '~/modules/helpers';
-
-expect.extend(matchers);
 
 if (typeof window !== 'undefined') {
   Object.defineProperty(Element.prototype, 'clientHeight', {
