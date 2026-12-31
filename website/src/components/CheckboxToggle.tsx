@@ -30,7 +30,7 @@ export default function CheckboxToggle(props: CheckboxProps) {
   const styles = checkbox({ isSelected, isFocusVisible });
 
   return (
-    // eslint-disable-next-line jsx-a11y/label-has-associated-control
+    // eslint-disable-next-line jsx-a11y-x/label-has-associated-control
     <label {...getBaseProps()}>
       <VisuallyHidden>
         <input {...getInputProps()} />

@@ -27,5 +27,3 @@ pnpm start       # Serve production build
 pnpm lint        # ESLint with --fix
 pnpm typecheck   # TypeScript check
 ```
-
-> Uses `--webpack` flag for dev/build due to Turbopack symlink issues with local package imports.

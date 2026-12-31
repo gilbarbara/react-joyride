@@ -12,6 +12,10 @@ const vendoredRsc = path.resolve(
 );
 
 const nextConfig: NextConfig = {
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
   output: 'standalone',
   pageExtensions: ['ts', 'tsx'],
   reactStrictMode: true,
