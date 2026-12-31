@@ -3,7 +3,7 @@ import is from 'is-lite';
 
 import { ACTIONS, LIFECYCLE, STATUS } from '~/literals';
 import { log, omit } from '~/modules/helpers';
-import { getMergedStep } from '~/modules/step';
+import { getMergedStep, validateSteps } from '~/modules/step';
 
 import type {
   Controls,
@@ -26,15 +26,20 @@ class Store {
   private beaconPosition: PositionData | null = null;
   private readonly debug: boolean;
   private readonly eventListeners: Map<string, Set<EventHandler>> = new Map();
+  private initialStepIndex: number | undefined;
   private readonly listeners: Set<Listener> = new Set();
+  private loadedSteps: Array<Step>;
   private readonly props: Props;
   private snapshot: StoreState;
+  /** tour:start was fired and the tour hasn't ended. Pausing doesn't clear it. */
+  private started = false;
   private state: StoreState;
   private steps: Array<Step>;
   private tooltipPosition: PositionData | null = null;
 
   constructor(options?: Props) {
-    const { initialStepIndex, stepIndex, steps = [] } = options ?? {};
+    const { initialStepIndex, stepIndex } = options ?? {};
+    const steps = options?.steps && validateSteps(options.steps) ? options.steps : [];
     const isControlled = is.number(stepIndex);
 
     let startIndex = 0;
@@ -47,15 +52,13 @@ class Store {
       if (is.number(initialStepIndex)) {
         log(this.debug, 'tour', 'initialStepIndex is ignored in controlled mode');
       }
-    } else if (is.number(initialStepIndex)) {
-      if (initialStepIndex >= 0 && initialStepIndex < steps.length) {
-        startIndex = initialStepIndex;
-      } else if (steps.length > 0) {
-        log(this.debug, 'tour', 'initialStepIndex is out of bounds');
-      }
+    } else {
+      startIndex = this.getInitialIndex(initialStepIndex, steps.length) ?? 0;
     }
 
+    this.initialStepIndex = initialStepIndex;
     this.props = options ?? { steps: [] };
+    this.loadedSteps = steps;
     this.steps = steps;
     this.state = {
       action: ACTIONS.INIT,
@@ -77,6 +80,10 @@ class Store {
       return { ...draft, status: STATUS.RUNNING };
     }
 
+    if (draft.status === STATUS.IDLE && draft.size > 0) {
+      return { ...draft, status: STATUS.READY };
+    }
+
     return draft;
   }
 
@@ -87,6 +94,27 @@ class Store {
   public cleanupPositionData = () => {
     this.beaconPosition = null;
     this.tooltipPosition = null;
+  };
+
+  /**
+   * Resolve the index an uncontrolled tour starts at. Out of bounds values fall back to 0.
+   * Without steps there is no upper bound yet, so it's checked again in setSteps.
+   */
+  public getInitialIndex = (
+    initialStepIndex: number | undefined,
+    size: number = this.state.size,
+  ): number | undefined => {
+    if (!is.number(initialStepIndex)) {
+      return undefined;
+    }
+
+    if (initialStepIndex < 0 || (size > 0 && initialStepIndex >= size)) {
+      log(this.debug, 'tour', 'initialStepIndex is out of bounds');
+
+      return 0;
+    }
+
+    return initialStepIndex;
   };
 
   public getPositionData = (name: 'beacon' | 'tooltip'): PositionData | null => {
@@ -133,10 +161,46 @@ class Store {
     }
   };
 
+  public isStarted = (): boolean => this.started;
+
+  public setStarted = (started: boolean) => {
+    this.started = started;
+  };
+
+  public setInitialStepIndex = (initialStepIndex: number | undefined, size?: number) => {
+    const { controlled, status } = this.state;
+
+    this.initialStepIndex = initialStepIndex;
+
+    if (!controlled && !this.started && status !== STATUS.RUNNING) {
+      this.updateState({ index: this.getInitialIndex(initialStepIndex, size) ?? 0 });
+    }
+  };
+
   public setSteps = (steps: Array<Step>) => {
+    const { controlled, size, status } = this.state;
+    let { index } = this.state;
+
+    const isIdle = status !== STATUS.RUNNING;
+    const isReload = isIdle && !size && steps.length > 0;
+
+    // Reloading the same steps resumes the tour, but different ones are a new tour
+    if (isReload && this.started && !deepEqual(this.loadedSteps, steps)) {
+      this.started = false;
+      index = this.initialStepIndex ?? 0;
+    }
+
+    if (!controlled && isIdle && (!this.started || !size)) {
+      index = this.getInitialIndex(index, steps.length) ?? 0;
+    }
+
+    if (steps.length) {
+      this.loadedSteps = steps;
+    }
+
     this.steps = steps;
 
-    this.updateState({ size: steps.length });
+    this.updateState({ index, size: steps.length });
   };
 
   public dispatch = (data: EventData, controls: Controls): void => {
@@ -199,6 +263,11 @@ class Store {
     const final = this.applyTransitions(merged);
 
     this.state = final;
+
+    // FINISHED and SKIPPED are cleared after tour:end
+    if (final.status === STATUS.IDLE || final.status === STATUS.READY) {
+      this.started = false;
+    }
 
     if (!deepEqual(previousSnapshot, final)) {
       this.snapshot = Object.freeze({ ...final });

@@ -29,6 +29,7 @@ export default function useLifecycleEffect(options: UseLifecycleEffectOptions): 
   const { action, index, lifecycle, positioned, scrolling, size, status } = state;
 
   const previousStep = usePrevious(step) ?? null;
+  const hasStep = !!step;
 
   const lastAction = useRef<Actions | null>(null);
   const propsRef = useRef(props);
@@ -36,6 +37,7 @@ export default function useLifecycleEffect(options: UseLifecycleEffectOptions): 
   const previousStateRef = useRef(previousState);
   const stepRef = useRef(step);
   const previousStepRef = useRef(previousStep);
+  const lastStepRef = useRef<{ index: number; step: StepMerged } | null>(null);
   const controlsRef = useRef(controls);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollingTargetRef = useRef<StepTarget | null>(null);
@@ -61,6 +63,13 @@ export default function useLifecycleEffect(options: UseLifecycleEffectOptions): 
       beforeRef.current = null;
     }
   };
+
+  // Keep the last step for tour:end. Not during render, because React can discard it
+  useEffect(() => {
+    if (step) {
+      lastStepRef.current = { index, step };
+    }
+  }, [index, step]);
 
   // Effect 1: Action tracking
   useEffect(() => {
@@ -114,12 +123,8 @@ export default function useLifecycleEffect(options: UseLifecycleEffectOptions): 
       previousStateRef.current,
     );
 
-    if (
-      hasStatusChangedTo('status', STATUS.RUNNING) &&
-      ([STATUS.IDLE, STATUS.READY, STATUS.PAUSED] as string[]).includes(
-        previousStateRef.current.status,
-      )
-    ) {
+    if (hasStatusChangedTo('status', STATUS.RUNNING)) {
+      store.current.setStarted(true);
       emitEvent(EVENTS.TOUR_START, currentStep);
     }
 
@@ -245,7 +250,8 @@ export default function useLifecycleEffect(options: UseLifecycleEffectOptions): 
     return () => {
       cleanup();
     };
-  }, [addFailure, emitEvent, index, lifecycle, status, store]);
+    // hasStep: a running tour can lose its steps, and must continue when they return
+  }, [addFailure, emitEvent, hasStep, index, lifecycle, status, store]);
 
   // Effect 3: Step presentation (READY → *_BEFORE → BEACON/TOOLTIP) + target not found
   // eslint-disable-next-line sonarjs/cognitive-complexity
@@ -447,7 +453,14 @@ export default function useLifecycleEffect(options: UseLifecycleEffectOptions): 
       return;
     }
 
-    if (size && !currentStep && lifecycle === LIFECYCLE.INIT) {
+    const isStarted = store.current.isStarted();
+    const canFinish = lifecycle === LIFECYCLE.INIT && (status === STATUS.RUNNING || isStarted);
+
+    if (size && !currentStep && canFinish) {
+      if (index < 0 || index > size) {
+        log(propsRef.current.debug, 'tour', 'stepIndex is out of bounds', index);
+      }
+
       store.current.updateState({
         action: ACTIONS.UPDATE,
         lifecycle: LIFECYCLE.COMPLETE,
@@ -464,7 +477,11 @@ export default function useLifecycleEffect(options: UseLifecycleEffectOptions): 
       store.current.updateState({ action: ACTIONS.UPDATE, lifecycle: LIFECYCLE.INIT });
     }
 
-    if (hasChangedTo('lifecycle', LIFECYCLE.COMPLETE) && index >= size) {
+    if (
+      status !== STATUS.SKIPPED &&
+      hasChangedTo('lifecycle', LIFECYCLE.COMPLETE) &&
+      index >= size
+    ) {
       store.current.updateState({
         action: ACTIONS.UPDATE,
         lifecycle: LIFECYCLE.COMPLETE,
@@ -472,10 +489,18 @@ export default function useLifecycleEffect(options: UseLifecycleEffectOptions): 
       });
     }
 
-    const tourEndStep =
+    // The steps can shrink below the index
+    const lastIndex = (isStarted ? Math.min(index, size) : index) - 1;
+    const knownStep =
       currentStep ??
       previousStepValue ??
-      getMergedStep(propsRef.current, propsRef.current.steps[index - 1]);
+      getMergedStep(propsRef.current, propsRef.current.steps[lastIndex]);
+    const lastStep = !knownStep && isStarted ? lastStepRef.current : null;
+    const tourEndStep = knownStep ?? lastStep?.step;
+
+    if (hasChangedTo('status', [STATUS.FINISHED, STATUS.SKIPPED])) {
+      store.current.setStarted(false);
+    }
 
     if (tourEndStep && hasChangedTo('status', [STATUS.FINISHED, STATUS.SKIPPED])) {
       let tourEndIndex: number;
@@ -484,8 +509,10 @@ export default function useLifecycleEffect(options: UseLifecycleEffectOptions): 
         tourEndIndex = index;
       } else if (previousStepValue) {
         tourEndIndex = previous.index ?? index;
+      } else if (lastStep) {
+        tourEndIndex = lastStep.index;
       } else {
-        tourEndIndex = index - 1;
+        tourEndIndex = size ? Math.max(lastIndex, 0) : index;
       }
 
       emitEvent(EVENTS.TOUR_END, tourEndStep, { index: tourEndIndex });
@@ -499,14 +526,13 @@ export default function useLifecycleEffect(options: UseLifecycleEffectOptions): 
 
     // tour:start is emitted in Effect 2 (before step processing) to ensure correct event order
 
-    if (currentStep && hasChangedTo('action', ACTIONS.STOP)) {
+    // Checked separately because a list doesn't match STOP → RESET
+    if (hasChangedTo('action', ACTIONS.STOP) || hasChangedTo('action', ACTIONS.RESET)) {
       lastAction.current = null;
-      emitEvent(EVENTS.TOUR_STATUS, currentStep);
-    }
 
-    if (currentStep && hasChangedTo('action', ACTIONS.RESET)) {
-      emitEvent(EVENTS.TOUR_STATUS, currentStep);
-      lastAction.current = null;
+      if (currentStep) {
+        emitEvent(EVENTS.TOUR_STATUS, currentStep);
+      }
     }
   }, [action, emitEvent, index, lifecycle, size, status, store]);
 }

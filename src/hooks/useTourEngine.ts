@@ -1,5 +1,5 @@
-import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
-import { useMemoDeepCompare, useMount, usePrevious, useUpdateEffect } from '@gilbarbara/hooks';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemoDeepCompare, useMount, usePrevious } from '@gilbarbara/hooks';
 import { useSyncExternalStore } from 'use-sync-external-store/shim';
 
 import { defaultProps } from '~/defaults';
@@ -9,7 +9,6 @@ import useEventEmitter from '~/hooks/useEventEmitter';
 import useLifecycleEffect from '~/hooks/useLifecycleEffect';
 import usePropSync from '~/hooks/usePropSync';
 import useScrollEffect from '~/hooks/useScrollEffect';
-import { STATUS } from '~/literals';
 import { mergeProps } from '~/modules/helpers';
 import { getMergedStep, validateSteps } from '~/modules/step';
 import createStore from '~/modules/store';
@@ -32,9 +31,10 @@ export interface UseTourEngineReturn {
 
 export default function useTourEngine(props: Props): UseTourEngineReturn {
   const mergedProps = useMemoDeepCompare(() => mergeProps(defaultProps, props), [props]);
-  const { debug, initialStepIndex, onEvent, run, stepIndex, steps } = mergedProps;
+  const { debug, onEvent, run } = mergedProps;
 
   const store = useRef(createStore(mergedProps));
+  const validStepsRef = useRef<Props['steps']>([]);
   const state = useSyncExternalStore<StoreState>(
     store.current.subscribe,
     store.current.getSnapshot,
@@ -56,23 +56,32 @@ export default function useTourEngine(props: Props): UseTourEngineReturn {
   const controls = useControls(store, debug, clearFailures);
   const emitEvent = useEventEmitter(onEvent, controls, store);
 
-  const { index, size, status } = state;
+  const { index } = state;
 
   const previousState = usePrevious(state);
 
-  const step = useMemo(() => getMergedStep(mergedProps, steps[index]), [index, mergedProps, steps]);
+  // The store ignores invalid steps, so the tour keeps using the last valid ones
+  const tourProps = useMemo(() => {
+    if (validateSteps(mergedProps.steps)) {
+      return mergedProps;
+    }
+
+    return { ...mergedProps, steps: validStepsRef.current };
+  }, [mergedProps]);
+
+  // Not during render, because React can discard it
+  useEffect(() => {
+    validStepsRef.current = tourProps.steps;
+  }, [tourProps]);
+
+  const step = useMemo(() => getMergedStep(tourProps, tourProps.steps[index]), [index, tourProps]);
 
   useMount(() => {
-    if (run && size && validateSteps(steps, debug)) {
-      controls.start(stepIndex ?? initialStepIndex);
+    if (run) {
+      // Without usable steps this sets WAITING, and the store starts the tour when they arrive
+      controls.start();
     }
   });
-
-  useUpdateEffect(() => {
-    if (run && size && status === STATUS.IDLE) {
-      controls.start(stepIndex ?? initialStepIndex);
-    }
-  }, [controls, initialStepIndex, run, size, status, stepIndex]);
 
   usePropSync({
     controls,
@@ -87,7 +96,7 @@ export default function useTourEngine(props: Props): UseTourEngineReturn {
     controls,
     emitEvent,
     previousState,
-    props: mergedProps,
+    props: tourProps,
     state,
     step,
     store,
