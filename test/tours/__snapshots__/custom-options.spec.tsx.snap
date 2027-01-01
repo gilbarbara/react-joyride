@@ -89,7 +89,7 @@ exports[`Joyride > Custom Options > should render STEP 1 Tooltip with custom sty
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >
@@ -208,7 +208,7 @@ exports[`Joyride > Custom Options > should render STEP 3 Tooltip with custom arr
         data-action="back"
         data-testid="button-back"
         role="button"
-        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(255, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-left: auto; margin-right: 5px;"
+        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(255, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-inline: auto 5px;"
         title="Back"
         type="button"
       >
@@ -231,7 +231,7 @@ exports[`Joyride > Custom Options > should render STEP 3 Tooltip with custom arr
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >

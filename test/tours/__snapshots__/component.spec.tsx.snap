@@ -37,7 +37,7 @@ exports[`Joyride > Component > should advance to STEP 7 and finish the tour > to
         data-action="back"
         data-testid="button-back"
         role="button"
-        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-left: auto; margin-right: 5px;"
+        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-inline: auto 5px;"
         title="Back"
         type="button"
       >
@@ -60,7 +60,7 @@ exports[`Joyride > Component > should advance to STEP 7 and finish the tour > to
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >
@@ -167,7 +167,7 @@ exports[`Joyride > Component > should fire STEP 3 before hook again and render T
         data-action="back"
         data-testid="button-back"
         role="button"
-        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-left: auto; margin-right: 5px;"
+        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-inline: auto 5px;"
         title="Back"
         type="button"
       >
@@ -190,7 +190,7 @@ exports[`Joyride > Component > should fire STEP 3 before hook again and render T
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >
@@ -349,7 +349,7 @@ exports[`Joyride > Component > should render STEP 1 Tooltip > tooltip 1`] = `
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >
@@ -450,7 +450,7 @@ exports[`Joyride > Component > should render STEP 2 Tooltip > tooltip 1`] = `
         data-action="back"
         data-testid="button-back"
         role="button"
-        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-left: auto; margin-right: 5px;"
+        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-inline: auto 5px;"
         title="Back"
         type="button"
       >
@@ -473,7 +473,7 @@ exports[`Joyride > Component > should render STEP 2 Tooltip > tooltip 1`] = `
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >
@@ -590,7 +590,7 @@ exports[`Joyride > Component > should render STEP 2 Tooltip AGAIN > tooltip 1`] 
         data-action="back"
         data-testid="button-back"
         role="button"
-        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-left: auto; margin-right: 5px;"
+        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-inline: auto 5px;"
         title="Back"
         type="button"
       >
@@ -613,7 +613,7 @@ exports[`Joyride > Component > should render STEP 2 Tooltip AGAIN > tooltip 1`] 
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >
@@ -736,7 +736,7 @@ exports[`Joyride > Component > should render STEP 3 Tooltip > tooltip 1`] = `
         data-action="back"
         data-testid="button-back"
         role="button"
-        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-left: auto; margin-right: 5px;"
+        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-inline: auto 5px;"
         title="Back"
         type="button"
       >
@@ -759,7 +759,7 @@ exports[`Joyride > Component > should render STEP 3 Tooltip > tooltip 1`] = `
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >
@@ -924,7 +924,7 @@ exports[`Joyride > Component > should render STEP 4 Tooltip > tooltip 1`] = `
         data-action="back"
         data-testid="button-back"
         role="button"
-        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-left: auto; margin-right: 5px;"
+        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-inline: auto 5px;"
         title="Back"
         type="button"
       >
@@ -947,7 +947,7 @@ exports[`Joyride > Component > should render STEP 4 Tooltip > tooltip 1`] = `
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >
@@ -1037,7 +1037,7 @@ exports[`Joyride > Component > should render STEP 6 Tooltip > tooltip 1`] = `
         data-action="back"
         data-testid="button-back"
         role="button"
-        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-left: auto; margin-right: 5px;"
+        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-inline: auto 5px;"
         title="Back"
         type="button"
       >
@@ -1060,7 +1060,7 @@ exports[`Joyride > Component > should render STEP 6 Tooltip > tooltip 1`] = `
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >
@@ -1261,7 +1261,7 @@ exports[`Joyride > Component > should restart the tour after skip > tooltip 1`] 
       data-action="close"
       data-testid="button-close"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; right: 0px; top: 0px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
       title="Close"
       type="button"
     >
