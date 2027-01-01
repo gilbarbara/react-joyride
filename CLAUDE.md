@@ -116,7 +116,9 @@ Next.js 16 documentation and demo site in `website/`. Imports library via local 
 
 **Stack**: HeroUI v2, Tailwind CSS v4, MDX (rehype-pretty-code + Shiki), next-themes, DocSearch.
 
-**Bundler**: `dev` runs on Turbopack; `build` stays on `--webpack` (`dev:webpack` is the fallback). `next build --turbopack` fails: `@next/mdx`'s Turbopack path never applies the `isServer` vendored-RSC-React alias (its `webpack()` hook does), so server-evaluated modules get the `react-server` React and any interactive HeroUI component's `@react-aria/ssr` `createContext` throws app-wide. The webpack alias in `next.config.ts` masks this; Turbopack has no server-only alias equivalent (a global `resolveAlias` pulls server React into the client bundle). Upstream: nextui-org/nextui#3967, shuding/nextra#4703.
+**Bundler**: `dev` and `build` run on Turbopack; `dev:webpack` is the fallback. The `webpack()` alias in `next.config.ts` maps server React to Next's vendored RSC copy and only applies to `dev:webpack`, where MDX pages crash without it.
+
+**HeroUI in Server Components**: Import interactive HeroUI components (`Button`, `Link`, `Tooltip`, etc.) only from files in a `'use client'` tree (see `HomeActions.tsx`). The `@heroui/react` barrel reaches `react-aria`'s module-level `createContext`, which RSC React doesn't have, so server-evaluated imports crash the page under Turbopack. `cn`, `Code` and `Divider` are safe.
 
 **Documentation** (`website/src/app/docs/`): MDX pages covering getting-started, new-in-v3, how-it-works, hook, props (options, styles, floating-options), step, events, custom-components, exports, accessibility, migration.
 

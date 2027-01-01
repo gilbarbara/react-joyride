@@ -7,6 +7,8 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
+    // Tour specs assert cumulative mock calls across sequential tests
+    clearMocks: false,
     include: ['test/**/*.spec.ts?(x)'],
     coverage: {
       include: ['src/**/*.ts?(x)'],

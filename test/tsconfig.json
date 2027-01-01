@@ -4,7 +4,7 @@
     "esModuleInterop": true,
     "module": "esnext",
     "noUnusedLocals": false,
-    "types": ["jest-extended", "node", "vitest/globals"]
+    "types": ["node", "vitest/globals"]
   },
   "include": ["**/*"]
 }

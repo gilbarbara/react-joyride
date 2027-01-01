@@ -1,4 +1,4 @@
-/* eslint-disable react/jsx-curly-brace-presence */
+/* eslint-disable @stylistic/jsx-curly-brace-presence */
 import type { ReactNode } from 'react';
 
 import {

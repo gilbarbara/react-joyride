@@ -7,11 +7,11 @@ import type { MergedProps } from '~/hooks/useTourEngine';
 import { ACTIONS, EVENTS, LIFECYCLE, STATUS } from '~/literals';
 import { treeChanges } from '~/modules/changes';
 import { log } from '~/modules/helpers';
-import { validateSteps } from '~/modules/step';
+import { getMergedStep, validateSteps } from '~/modules/step';
 import createStore from '~/modules/store';
 import type { StoreState } from '~/modules/store';
 
-import type { Actions, Controls, Status, StepMerged } from '~/types';
+import type { Controls, Status, StepMerged } from '~/types';
 
 interface UsePropSyncParams {
   controls: Controls;
@@ -21,6 +21,54 @@ interface UsePropSyncParams {
   store: RefObject<ReturnType<typeof createStore>>;
 }
 
+function checkSteps(props: MergedProps, emitEvent: EmitEvent): boolean {
+  const { debug, steps } = props;
+
+  if (validateSteps(steps, debug)) {
+    return true;
+  }
+
+  log(debug, 'tour', 'Steps are not valid', steps);
+
+  const firstStep = steps?.[0];
+  const step = getMergedStep(props, {
+    ...firstStep,
+    content: firstStep?.content ?? '',
+    target: firstStep?.target ?? '',
+  }) as StepMerged;
+
+  emitEvent(EVENTS.ERROR, step, {
+    error: new Error('Steps are not valid'),
+  });
+
+  return false;
+}
+
+function syncStepIndex(
+  store: ReturnType<typeof createStore>,
+  status: Status,
+  stepIndex: number,
+  previousStepIndex: number | undefined,
+): void {
+  if (status === STATUS.FINISHED || status === STATUS.SKIPPED) {
+    return;
+  }
+
+  const isNext = is.number(previousStepIndex) && previousStepIndex < stepIndex;
+  const navigationAction = isNext ? ACTIONS.NEXT : ACTIONS.PREV;
+
+  store.updateState(
+    {
+      // Before the tour starts, this isn't a navigation
+      action: store.isStarted() ? navigationAction : undefined,
+      index: stepIndex,
+      lifecycle: LIFECYCLE.INIT,
+      positioned: false,
+    },
+    true,
+  );
+}
+
 export default function usePropSync({
   controls,
   emitEvent,
@@ -28,7 +76,7 @@ export default function usePropSync({
   state,
   store,
 }: UsePropSyncParams): void {
-  const { debug, initialStepIndex, run, stepIndex, steps } = props;
+  const { initialStepIndex, run, stepIndex, steps } = props;
 
   const previousPropsRef = useRef<MergedProps | undefined>(undefined);
   const stateRef = useRef(state);
@@ -42,43 +90,41 @@ export default function usePropSync({
 
     previousPropsRef.current = props;
 
-    if (!previousProps || props === previousProps) {
+    if (props === previousProps) {
+      return;
+    }
+
+    const hasNewSteps = !isEqual(previousProps?.steps, steps) && checkSteps(props, emitEvent);
+
+    if (!previousProps) {
       return;
     }
 
     const { hasChanged } = treeChanges(props, previousProps);
+    const { status } = stateRef.current;
+    const isCancelled = hasChanged('run') && !run && status === STATUS.WAITING;
 
-    if (!isEqual(previousProps.steps, steps)) {
-      if (validateSteps(steps, debug)) {
-        store.current.setSteps(steps);
-      } else {
-        log(debug, 'tour', 'Steps are not valid', steps);
-        emitEvent(EVENTS.ERROR, (steps[0] ?? { target: '', content: '' }) as StepMerged, {
-          error: new Error('Steps are not valid'),
-        });
-      }
+    // Stop before the steps are set, otherwise they would start the tour
+    if (isCancelled) {
+      controlsRef.current.stop();
+    }
+
+    if (hasChanged('initialStepIndex')) {
+      store.current.setInitialStepIndex(initialStepIndex, hasNewSteps ? steps.length : undefined);
+    }
+
+    if (hasNewSteps) {
+      store.current.setSteps(steps);
     }
 
     if (hasChanged('run')) {
       if (run) {
-        if (store.current.getState().size) {
-          controlsRef.current.start(stepIndex ?? initialStepIndex);
-        }
-      } else {
+        controlsRef.current.start(stepIndex ?? store.current.getInitialIndex(initialStepIndex));
+      } else if (!isCancelled) {
         controlsRef.current.stop();
       }
     } else if (is.number(stepIndex) && hasChanged('stepIndex')) {
-      const nextAction: Actions =
-        is.number(previousProps.stepIndex) && previousProps.stepIndex < stepIndex
-          ? ACTIONS.NEXT
-          : ACTIONS.PREV;
-
-      if (!([STATUS.FINISHED, STATUS.SKIPPED] as Array<Status>).includes(stateRef.current.status)) {
-        store.current.updateState(
-          { action: nextAction, index: stepIndex, lifecycle: LIFECYCLE.INIT, positioned: false },
-          true,
-        );
-      }
+      syncStepIndex(store.current, status, stepIndex, previousProps.stepIndex);
     }
-  }, [debug, emitEvent, initialStepIndex, props, run, stepIndex, steps, store]);
+  }, [emitEvent, initialStepIndex, props, run, stepIndex, steps, store]);
 }

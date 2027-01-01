@@ -29,11 +29,14 @@ Two dimensions drive the tour:
 stateDiagram-v2
     [*] --> idle
     idle --> ready : steps loaded
+    idle --> waiting : run=true, no steps
     ready --> waiting : run=true, no steps
     ready --> running : run=true + steps
     waiting --> running : size > 0
     running --> paused : stop()
+    waiting --> paused : stop()
     paused --> running : start()
+    paused --> waiting : start(), no steps
     running --> finished : last step complete
     running --> skipped : skip()
     finished --> ready : reset()
@@ -41,7 +44,7 @@ stateDiagram-v2
     paused --> ready : reset()
 ```
 
-- `idle`: No steps loaded
+- `idle`: No valid steps loaded
 - `ready`: Steps loaded, waiting for `run=true`
 - `waiting`: `run=true` but steps loading async (transitions to RUNNING when size > 0)
 - `running`: Tour active
@@ -150,9 +153,12 @@ Class managing immutable state via plain objects. Snapshots are `Object.freeze()
 | `setPositionData(name, data)` | Stores beacon/tooltip `PositionData`. Sets `positioned=true` during `*_before` phases |
 | `getPositionData(name)` | Returns cached position data |
 | `cleanupPositionData()` | Clears both position caches (called on step init) |
-| `setSteps(steps)` | Updates internal steps array and size |
+| `getInitialIndex(initialStepIndex, size?)` | Resolves the starting index of an uncontrolled tour. Out of bounds → 0 |
+| `isStarted()` / `setStarted(started)` | Whether `tour:start` fired and the tour hasn't ended or reset. Pausing doesn't clear it |
+| `setInitialStepIndex(initialStepIndex)` | Updates the starting index until the tour starts |
+| `setSteps(steps)` | Updates internal steps array and size. Re-checks the starting index bounds before the tour starts. After being emptied while not running, the same steps resume and different ones are a new tour |
 
-`applyTransitions()` auto-promotes `WAITING → RUNNING` when `size > 0`.
+`applyTransitions()` auto-promotes `IDLE → READY` and `WAITING → RUNNING` when `size > 0`. Invalid initial steps are stored as empty, so the tour can still start when valid ones arrive.
 
 ## Event System
 
@@ -208,12 +214,12 @@ Extracted hook providing all tour control methods. Created once via `useMemo`, r
 | `open()` | RUNNING only. Sets `lifecycle:TOOLTIP_BEFORE` to force-open tooltip |
 | `prev()` | RUNNING only. Sets `action:PREV, index-1 (clamped to 0), lifecycle:COMPLETE` |
 | `replay(origin?)` | RUNNING + lifecycle:TOOLTIP only. Sets `action:REPLAY, lifecycle:COMPLETE`. Index unchanged. Triggers full step re-entry through `step:after` → `step:before` → BEACON/TOOLTIP |
-| `reset(restart?)` | Uncontrolled only. Sets `index:0, lifecycle:INIT, status:READY (or RUNNING if restart)` |
+| `reset(restart?)` | Uncontrolled only. Sets `index:0, lifecycle:INIT, status:READY (or RUNNING if restart, WAITING if no steps)` |
 | `skip(origin?)` | RUNNING only. Sets `action:SKIP, lifecycle:COMPLETE, status:SKIPPED` |
 | `start(nextIndex?)` | Sets `action:START, lifecycle:INIT, status:RUNNING (or WAITING if no steps)`. Uses `forceIndex=true` |
-| `stop(advance?)` | Not if FINISHED/SKIPPED. Sets `action:STOP, lifecycle:COMPLETE, status:PAUSED`. `index+1` if advance |
+| `stop(advance?)` | Not if FINISHED/SKIPPED. Sets `action:STOP, lifecycle:COMPLETE (INIT if no steps), status:PAUSED`. `index+1` if advance |
 
-All methods also reset `positioned:false, scrolling:false, waiting:false`.
+All methods also reset `positioned:false, scrolling:false, waiting:false`. `close()`, `go()`, `next()` and `prev()` do nothing while no steps are loaded.
 
 ## Orchestration Hooks
 
@@ -225,7 +231,7 @@ Public hook. Calls `useTourEngine`, wraps state (strips `positioned`), creates `
 
 Core orchestrator. Creates store once via `useRef(createStore(mergedProps))`, subscribes via `useSyncExternalStore`. Merges props with defaults via `useMemoDeepCompare`.
 
-On mount: if `run=true` and steps exist and valid, calls `controls.start()`.
+On mount: if `run=true`, calls `controls.start()`. Without valid steps the tour stays in WAITING until they arrive.
 
 Delegates to five sub-hooks:
 - `useControls` — tour control methods
@@ -244,17 +250,19 @@ Used by `usePropSync`, `useLifecycleEffect`, and `useScrollEffect` instead of ca
 
 Handles external prop changes:
 
-- **Steps change**: Validates steps, calls `store.setSteps(steps)`. Fires `error` event if invalid.
+- **initialStepIndex change**: Calls `store.setInitialStepIndex()`
+- **Steps change**: Validates steps, calls `store.setSteps(steps)`. Fires `error` event if invalid (also on mount), with the first step merged with the defaults.
+- **stepIndex change**: Sets the index with a NEXT/PREV action, or keeps the current action if the tour hasn't started
 - **Run toggle**: `run=true` → `controls.start()`, `run=false` → `controls.stop()`
 
 ### useLifecycleEffect (`src/hooks/useLifecycleEffect.ts`)
 
-Five separate effects drive the state machine:
+Five separate effects drive the state machine. A small one before them keeps the last step shown and its index, for a `tour:end` fired without steps.
 
 **Effect 1: Action tracking** (`deps: [action]`)
 Tracks NEXT/PREV/SKIP/CLOSE actions in `lastAction` ref for enriching callbacks.
 
-**Effect 2: Target resolution** (`deps: [index, lifecycle, status, store]`)
+**Effect 2: Target resolution** (`deps: [hasStep, index, lifecycle, status, store]`)
 When RUNNING + step exists + lifecycle is INIT:
 1. Cleans up position data
 2. If step has `before` hook: sets `waiting=true`, fires `STEP_BEFORE_HOOK`, runs the async hook with AbortController + timeout. On resolve/reject/timeout → sets `lifecycle:READY, waiting:false`
@@ -262,6 +270,8 @@ When RUNNING + step exists + lifecycle is INIT:
    - Target visible → `lifecycle:READY`
    - `targetWaitTimeout=0` → `lifecycle:READY` (proceed without target)
    - Otherwise → polls at 100ms intervals, sets `waiting=true`. On timeout → `lifecycle:READY`
+
+If the steps are emptied while a `before` hook is pending, its result is ignored and the hook runs again when they return. Otherwise the tour would get stuck if the hook resolved without a step.
 
 **Effect 3: Step presentation** (`deps: [lifecycle, store]`)
 When lifecycle reaches READY:
@@ -277,11 +287,11 @@ When lifecycle reaches READY:
 
 **Effect 5: Tour flow** (`deps: [action, index, lifecycle, size, status, store]`)
 - Action REPLAY + COMPLETE → writes `lifecycle:INIT` (works in both controlled and uncontrolled modes; bypasses the controlled-mode pause and the FINISHED branch on the last step to allow same-index re-entry)
-- No step + lifecycle INIT → sets FINISHED
+- No step at the index + lifecycle INIT, while RUNNING or once started → sets FINISHED
 - Uncontrolled + COMPLETE + index < size → auto-advances to INIT (controlled mode pauses here, waiting for parent to update `stepIndex`)
 - COMPLETE + index >= size → sets FINISHED
 - Status → FINISHED/SKIPPED → fires `tour:end`, calls `controls.reset()`, clears lastAction
-- Status → RUNNING (from IDLE/READY/PAUSED) → fires `tour:start`
+- Status → RUNNING (from any other status) → fires `tour:start` (emitted in Effect 2)
 - Action → STOP → fires `tour:status`, clears lastAction
 - Action → RESET → fires `tour:status`, clears lastAction
 

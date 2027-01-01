@@ -656,15 +656,22 @@ export function registerTourFlowTests(options: TourFlowOptions): void {
 
     interactions.next();
 
+    // A failed toHaveBeenCalledWith clones React elements for its diff, triggering React's element.ref warning
     await waitFor(() => {
-      expect(mockOnEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          index: 4,
-          type: EVENTS.TARGET_NOT_FOUND,
-        }),
-        expectControls(),
+      const hasEvent = mockOnEvent.mock.calls.some(
+        ([data]) => data.index === 4 && data.type === EVENTS.TARGET_NOT_FOUND,
       );
+
+      expect(hasEvent).toBe(true);
     });
+
+    expect(mockOnEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        index: 4,
+        type: EVENTS.TARGET_NOT_FOUND,
+      }),
+      expectControls(),
+    );
   });
 
   test('should render STEP 6 Tooltip', async () => {

@@ -32,7 +32,7 @@ export default function InterationsPanel(props: InterationsPanelProps) {
         </Switch>
       </div>
       <div className="flex flex-col gap-2">
-        {/* eslint-disable-next-line jsx-a11y/label-has-associated-control */}
+        {/* eslint-disable-next-line jsx-a11y-x/label-has-associated-control */}
         <label className="text-small ">dismissKeyAction</label>
         <ButtonGroup className="justify-start" size="sm">
           {(['close', 'next', false] as const).map(value => {
@@ -52,7 +52,7 @@ export default function InterationsPanel(props: InterationsPanelProps) {
         </ButtonGroup>
       </div>
       <div className="flex flex-col gap-2">
-        {/* eslint-disable-next-line jsx-a11y/label-has-associated-control */}
+        {/* eslint-disable-next-line jsx-a11y-x/label-has-associated-control */}
         <label className="text-small ">overlayClickAction</label>
         <ButtonGroup className="justify-start" size="sm">
           {(['close', 'next', false] as const).map(value => {
@@ -72,7 +72,7 @@ export default function InterationsPanel(props: InterationsPanelProps) {
         </ButtonGroup>
       </div>
       <div className="flex flex-col gap-2">
-        {/* eslint-disable-next-line jsx-a11y/label-has-associated-control */}
+        {/* eslint-disable-next-line jsx-a11y-x/label-has-associated-control */}
         <label className="text-small ">closeButtonAction</label>
         <ButtonGroup className="justify-start" size="sm">
           {(['close', 'skip'] as const).map(value => {

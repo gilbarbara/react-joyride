@@ -59,6 +59,8 @@ export default function ConfigProvider({ children }: ConfigProviderProps) {
     if (typeof settings.loaderVariant === 'string') {
       const variant = settings.loaderVariant as LoaderProps['variant'];
 
+      // Memoized on loaderVariant, so its identity only changes with that setting
+      // eslint-disable-next-line @eslint-react/no-nested-component-definitions
       return function ConfigLoader() {
         return <CustomLoader variant={variant} />;
       };

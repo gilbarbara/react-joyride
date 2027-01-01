@@ -29,7 +29,7 @@ export default function BeaconPanel(props: BeaconPanelProps) {
         value={getConfigValue<number>('beaconSize')}
       />
       <div className="flex flex-col gap-2">
-        {/* eslint-disable-next-line jsx-a11y/label-has-associated-control */}
+        {/* eslint-disable-next-line jsx-a11y-x/label-has-associated-control */}
         <label className="text-small ">beaconTrigger</label>
         <ButtonGroup className="justify-start" size="sm">
           {(['click', 'hover'] as const).map(value => {

@@ -61,21 +61,21 @@ describe('hooks/useFocusTrap', () => {
     it('should focus the first button on Tab', () => {
       dispatch(container);
 
-      expect(screen.getByTestId('skip') === document.activeElement).toBeTrue();
+      expect(screen.getByTestId('skip') === document.activeElement).toBe(true);
     });
 
     it('should cycle through buttons with Tab', () => {
       dispatch(container);
-      expect(screen.getByTestId('skip') === document.activeElement).toBeTrue();
+      expect(screen.getByTestId('skip') === document.activeElement).toBe(true);
 
       dispatch(container);
-      expect(screen.getByTestId('back') === document.activeElement).toBeTrue();
+      expect(screen.getByTestId('back') === document.activeElement).toBe(true);
 
       dispatch(container);
-      expect(screen.getByTestId('primary') === document.activeElement).toBeTrue();
+      expect(screen.getByTestId('primary') === document.activeElement).toBe(true);
 
       dispatch(container);
-      expect(screen.getByTestId('close') === document.activeElement).toBeTrue();
+      expect(screen.getByTestId('close') === document.activeElement).toBe(true);
     });
 
     it('should wrap from last to first', () => {
@@ -83,25 +83,25 @@ describe('hooks/useFocusTrap', () => {
       dispatch(container);
       dispatch(container);
       dispatch(container);
-      expect(screen.getByTestId('close') === document.activeElement).toBeTrue();
+      expect(screen.getByTestId('close') === document.activeElement).toBe(true);
 
       dispatch(container);
-      expect(screen.getByTestId('skip') === document.activeElement).toBeTrue();
+      expect(screen.getByTestId('skip') === document.activeElement).toBe(true);
     });
 
     it('should cycle backward with Shift+Tab', () => {
       dispatch(container);
-      expect(screen.getByTestId('skip') === document.activeElement).toBeTrue();
+      expect(screen.getByTestId('skip') === document.activeElement).toBe(true);
 
       dispatch(container, { shiftKey: true });
-      expect(screen.getByTestId('close') === document.activeElement).toBeTrue();
+      expect(screen.getByTestId('close') === document.activeElement).toBe(true);
     });
 
     it('should ignore non-Tab keys', () => {
       container.dispatchEvent(new KeyboardEvent('keydown', { key: 'Space', bubbles: true }));
 
-      expect(screen.getByTestId('skip') === document.activeElement).toBeFalse();
-      expect(screen.getByTestId('close') === document.activeElement).toBeFalse();
+      expect(screen.getByTestId('skip') === document.activeElement).toBe(false);
+      expect(screen.getByTestId('close') === document.activeElement).toBe(false);
     });
   });
 
@@ -110,7 +110,7 @@ describe('hooks/useFocusTrap', () => {
       const { unmount } = render(<FocusTrapComponent selector="[data-testid=primary]" />);
 
       await vi.waitFor(() => {
-        expect(screen.getByTestId('primary') === document.activeElement).toBeTrue();
+        expect(screen.getByTestId('primary') === document.activeElement).toBe(true);
       });
 
       unmount();
@@ -149,6 +149,7 @@ describe('hooks/useFocusTrap', () => {
   });
 
   describe('with null element', () => {
+    // eslint-disable-next-line unicorn/consistent-function-scoping
     function NullComponent() {
       useFocusTrap(null);
 

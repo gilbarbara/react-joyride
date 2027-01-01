@@ -27,9 +27,9 @@ export default function useControls(
     const getState = (): StoreState => store.current.getSnapshot();
 
     const close = (origin: Origin | null = null) => {
-      const { index, status } = getState();
+      const { index, size, status } = getState();
 
-      if (status !== STATUS.RUNNING) {
+      if (status !== STATUS.RUNNING || !size) {
         return;
       }
 
@@ -53,7 +53,7 @@ export default function useControls(
         return;
       }
 
-      if (status !== STATUS.RUNNING) {
+      if (status !== STATUS.RUNNING || !size) {
         return;
       }
 
@@ -73,7 +73,7 @@ export default function useControls(
     const next = (origin?: Origin | null) => {
       const { index, size, status } = getState();
 
-      if (status !== STATUS.RUNNING) {
+      if (status !== STATUS.RUNNING || !size) {
         return;
       }
 
@@ -107,7 +107,7 @@ export default function useControls(
     const previous = (origin?: Origin | null) => {
       const { index, size, status } = getState();
 
-      if (status !== STATUS.RUNNING) {
+      if (status !== STATUS.RUNNING || !size) {
         return;
       }
 
@@ -140,7 +140,7 @@ export default function useControls(
     };
 
     const reset = (restart = false) => {
-      const { controlled } = getState();
+      const { controlled, size } = getState();
 
       if (controlled) {
         log(debugRef.current, 'tour', 'reset() is not supported in controlled mode');
@@ -149,13 +149,19 @@ export default function useControls(
       }
 
       clearFailuresRef.current();
+
+      // Without steps, the tour starts over with whatever loads next
+      if (!size) {
+        store.current.setStarted(false);
+      }
+
       store.current.updateState({
         action: ACTIONS.RESET,
         index: 0,
         lifecycle: LIFECYCLE.INIT,
         positioned: false,
         scrolling: false,
-        status: restart ? STATUS.RUNNING : STATUS.READY,
+        status: restart ? STATUS.WAITING : STATUS.READY,
         waiting: false,
       });
     };
@@ -179,9 +185,16 @@ export default function useControls(
     };
 
     const start = (nextIndex?: number) => {
-      const { index, size } = getState();
+      const { index, size, status } = getState();
 
       clearFailuresRef.current();
+
+      // An explicit index is a new start, not a resume.
+      // A running tour stays started because it won't fire tour:start again.
+      if (is.number(nextIndex) && (status !== STATUS.RUNNING || !size)) {
+        store.current.setStarted(false);
+      }
+
       store.current.updateState(
         {
           action: ACTIONS.START,
@@ -197,7 +210,7 @@ export default function useControls(
     };
 
     const stop = (advance = false) => {
-      const { index, status } = getState();
+      const { index, size, status } = getState();
 
       if (([STATUS.FINISHED, STATUS.SKIPPED] as Array<Status>).includes(status)) {
         return;
@@ -205,8 +218,9 @@ export default function useControls(
 
       store.current.updateState({
         action: ACTIONS.STOP,
-        index: index + (advance ? 1 : 0),
-        lifecycle: LIFECYCLE.COMPLETE,
+        index: index + (advance && size ? 1 : 0),
+        // COMPLETE without steps would finish a tour that never started
+        lifecycle: size ? LIFECYCLE.COMPLETE : LIFECYCLE.INIT,
         positioned: false,
         scrolling: false,
         status: STATUS.PAUSED,

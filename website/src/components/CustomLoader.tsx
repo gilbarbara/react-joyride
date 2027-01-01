@@ -1,4 +1,4 @@
-/* eslint-disable react/no-array-index-key */
+/* eslint-disable @eslint-react/no-array-index-key */
 import { cn, type ThemeColors } from '@heroui/react';
 
 interface InternalProps {

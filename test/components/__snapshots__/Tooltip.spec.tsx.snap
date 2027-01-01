@@ -31,7 +31,7 @@ exports[`Tooltip > should call controls.prev() on back click 1`] = `
       data-action="back"
       data-testid="button-back"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none; margin-left: auto; margin-right: 5px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-inline: auto 5px;"
       title="Back"
       type="button"
     >
@@ -42,7 +42,7 @@ exports[`Tooltip > should call controls.prev() on back click 1`] = `
       data-action="primary"
       data-testid="button-primary"
       role="button"
-      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none;"
+      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none;"
       title="Next"
       type="button"
     >
@@ -54,7 +54,7 @@ exports[`Tooltip > should call controls.prev() on back click 1`] = `
     data-action="close"
     data-testid="button-close"
     role="button"
-    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none; position: absolute; right: 0px; top: 0px;"
+    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
     title="Close"
     type="button"
   >
@@ -109,7 +109,7 @@ exports[`Tooltip > should call controls.skip() on skip click 1`] = `
         data-action="skip"
         data-testid="button-skip"
         role="button"
-        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 14px; line-height: 1; padding: 8px; -webkit-appearance: none;"
+        style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 14px; line-height: 1; padding: 8px; appearance: none;"
         title="Skip"
         type="button"
       >
@@ -121,7 +121,7 @@ exports[`Tooltip > should call controls.skip() on skip click 1`] = `
       data-action="primary"
       data-testid="button-primary"
       role="button"
-      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none;"
+      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none;"
       title="Next"
       type="button"
     >
@@ -133,7 +133,7 @@ exports[`Tooltip > should call controls.skip() on skip click 1`] = `
     data-action="close"
     data-testid="button-close"
     role="button"
-    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none; position: absolute; right: 0px; top: 0px;"
+    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
     title="Close"
     type="button"
   >
@@ -187,7 +187,7 @@ exports[`Tooltip > should render "Close" on primary in non-continuous mode 1`] =
       data-action="primary"
       data-testid="button-primary"
       role="button"
-      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none;"
+      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none;"
       title="Close"
       type="button"
     >
@@ -199,7 +199,7 @@ exports[`Tooltip > should render "Close" on primary in non-continuous mode 1`] =
     data-action="close"
     data-testid="button-close"
     role="button"
-    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none; position: absolute; right: 0px; top: 0px;"
+    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
     title="Close"
     type="button"
   >
@@ -253,7 +253,7 @@ exports[`Tooltip > should render "Last" on primary when isLastStep 1`] = `
       data-action="back"
       data-testid="button-back"
       role="button"
-      style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none; margin-left: auto; margin-right: 5px;"
+      style="background-color: transparent; border: 0px; border-radius: 4px; color: rgb(0, 0, 0); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; margin-inline: auto 5px;"
       title="Back"
       type="button"
     >
@@ -264,7 +264,7 @@ exports[`Tooltip > should render "Last" on primary when isLastStep 1`] = `
       data-action="primary"
       data-testid="button-primary"
       role="button"
-      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none;"
+      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none;"
       title="Last"
       type="button"
     >
@@ -276,7 +276,7 @@ exports[`Tooltip > should render "Last" on primary when isLastStep 1`] = `
     data-action="close"
     data-testid="button-close"
     role="button"
-    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none; position: absolute; right: 0px; top: 0px;"
+    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
     title="Close"
     type="button"
   >
@@ -330,7 +330,7 @@ exports[`Tooltip > should render "Next" on primary in continuous mode 1`] = `
       data-action="primary"
       data-testid="button-primary"
       role="button"
-      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none;"
+      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none;"
       title="Next"
       type="button"
     >
@@ -342,7 +342,7 @@ exports[`Tooltip > should render "Next" on primary in continuous mode 1`] = `
     data-action="close"
     data-testid="button-close"
     role="button"
-    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none; position: absolute; right: 0px; top: 0px;"
+    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
     title="Close"
     type="button"
   >
@@ -472,7 +472,7 @@ exports[`Tooltip > should show progress label when showProgress is true 1`] = `
       data-action="primary"
       data-testid="button-primary"
       role="button"
-      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none;"
+      style="background-color: rgb(0, 0, 0); border: 0px; border-radius: 4px; color: rgb(255, 255, 255); cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none;"
       title="Next (1 of 3)"
       type="button"
     >
@@ -484,7 +484,7 @@ exports[`Tooltip > should show progress label when showProgress is true 1`] = `
     data-action="close"
     data-testid="button-close"
     role="button"
-    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; -webkit-appearance: none; position: absolute; right: 0px; top: 0px;"
+    style="background-color: transparent; border: 0px; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; padding: 8px; appearance: none; position: absolute; inset-inline-end: 0px; top: 0px;"
     title="Close"
     type="button"
   >

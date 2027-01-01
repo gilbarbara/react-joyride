@@ -92,7 +92,9 @@ function createMockStore() {
 
         return rest;
       }),
+      isStarted: vi.fn(() => true),
       setPositionData: vi.fn(),
+      setStarted: vi.fn(),
       setSteps: vi.fn(),
       subscribe: vi.fn(),
       updateState: vi.fn(),

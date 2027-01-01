@@ -1,7 +1,16 @@
+import { createElement, StrictMode, Suspense } from 'react';
+
 import useTourEngine from '~/hooks/useTourEngine';
 import { ACTIONS, EVENTS, LIFECYCLE, STATUS } from '~/literals';
 import { getElement, getScrollTo, isElementVisible, needsScrolling, scrollTo } from '~/modules/dom';
-import { act, eventResponseFactory, expectControls, renderHook, waitFor } from '~/test-utils';
+import {
+  act,
+  eventResponseFactory,
+  expectControls,
+  render,
+  renderHook,
+  waitFor,
+} from '~/test-utils';
 
 import type { Props, Step } from '~/types';
 
@@ -990,30 +999,6 @@ describe('useTourEngine', () => {
       }).not.toThrow();
     });
 
-    it('should start when run is true and steps are added after mount', async () => {
-      const { rerender, result } = renderHook((props: Props) => useTourEngine(props), {
-        initialProps: createProps({ steps: [] }),
-      });
-
-      expect(result.current.state.status).toBe(STATUS.IDLE);
-
-      rerender(createProps({ steps: testSteps }));
-
-      await waitFor(() => {
-        expect(result.current.state.status).toBe(STATUS.RUNNING);
-      });
-
-      expect(mockOnEvent).toHaveBeenCalledWith(
-        getEventResponse({
-          action: ACTIONS.START,
-          index: 0,
-          lifecycle: LIFECYCLE.INIT,
-          type: EVENTS.TOUR_START,
-        }),
-        expectControls(),
-      );
-    });
-
     it('should use TOOLTIP for center placement (beacon hidden)', async () => {
       const steps: Step[] = [{ target: '.step-1', content: 'Step 1', placement: 'center' }];
 
@@ -1176,48 +1161,783 @@ describe('useTourEngine', () => {
         );
       });
     });
+  });
 
-    it('should transition IDLE to READY when steps load before run', async () => {
-      const { rerender } = renderHook((props: Props) => useTourEngine(props), {
-        initialProps: createProps({ run: false, steps: [] }),
+  describe('Async steps', () => {
+    const invalidSteps = [{ content: 'No target' }] as unknown as Step[];
+    const beaconSteps = testSteps.map(step => ({ ...step, skipBeacon: false }));
+
+    const getTourStarts = () =>
+      mockOnEvent.mock.calls.filter(([data]) => data.type === EVENTS.TOUR_START);
+
+    const setup = (props: Partial<Props>, strict = false) =>
+      renderHook((hookProps: Props) => useTourEngine(hookProps), {
+        initialProps: createProps(props),
+        wrapper: strict ? StrictMode : undefined,
       });
 
-      // Add steps while run is still false (size becomes >0, status stays IDLE)
-      rerender(createProps({ run: false }));
+    /** Renders the hook next to a component that suspends, so React discards that render */
+    const setupSuspense = (props: Partial<Props> = {}) => {
+      const pending = new Promise(() => {});
+      const result = {} as { current: ReturnType<typeof useTourEngine> };
 
-      await waitFor(() => {
-        // Wait for size update to propagate
-      });
+      function Tour(hookProps: Props) {
+        result.current = useTourEngine(hookProps);
 
-      // Now set run=true: useUpdateEffect fires with run=true, size=3, status=IDLE → sets READY
-      rerender(createProps({ run: true }));
+        return null;
+      }
 
+      function Sibling({ suspend }: { suspend: boolean }) {
+        if (suspend) {
+          throw pending;
+        }
+
+        return null;
+      }
+
+      const getTree = (nextProps: Partial<Props>, suspend: boolean) =>
+        createElement(
+          Suspense,
+          { fallback: null },
+          createElement(Tour, createProps(nextProps)),
+          createElement(Sibling, { suspend }),
+        );
+
+      const { rerender } = render(getTree(props, false));
+
+      return {
+        result,
+        rerender: (nextProps: Partial<Props>, suspend = false) =>
+          rerender(getTree(nextProps, suspend)),
+      };
+    };
+
+    const expectStartedOnce = async (
+      result: ReturnType<typeof setup>['result'],
+      index: number = 0,
+    ) => {
       await waitFor(() => {
         expect(mockOnEvent).toHaveBeenCalledWith(
-          expect.objectContaining({ type: EVENTS.TOUR_START }),
+          expect.objectContaining({ type: EVENTS.STEP_BEFORE, index }),
           expectControls(),
         );
       });
+
+      expect(result.current.state.status).toBe(STATUS.RUNNING);
+      expect(getTourStarts()).toHaveLength(1);
+      expect(getTourStarts()[0][0]).toEqual(
+        expect.objectContaining({ action: ACTIONS.START, index, lifecycle: LIFECYCLE.INIT }),
+      );
+    };
+
+    it.each([
+      { name: 'uncontrolled', props: {}, index: 0 },
+      { name: 'initialStepIndex', props: { initialStepIndex: 1 }, index: 1 },
+      { name: 'out of bounds initialStepIndex', props: { initialStepIndex: 99 }, index: 0 },
+      { name: 'controlled', props: { stepIndex: 1 }, index: 1 },
+      { name: 'StrictMode', props: {}, index: 0, strict: true },
+    ])('should wait for steps when run is true ($name)', async ({ index, props, strict }) => {
+      const { rerender, result } = setup({ ...props, steps: [] }, strict);
+
+      expect(result.current.state.status).toBe(STATUS.WAITING);
+      expect(mockOnEvent).not.toHaveBeenCalled();
+
+      rerender(createProps(props));
+
+      await expectStartedOnce(result, index);
     });
 
-    it('should transition WAITING to RUNNING when steps arrive after start', async () => {
-      const { rerender, result } = renderHook((props: Props) => useTourEngine(props), {
-        initialProps: createProps({ run: false, steps: [] }),
-      });
+    it('should start when invalid steps are replaced with valid ones', async () => {
+      const { rerender, result } = setup({ steps: invalidSteps });
 
-      // Calling start() with size=0 sets status=WAITING
+      expect(result.current.state).toEqual(
+        expect.objectContaining({ size: 0, status: STATUS.WAITING }),
+      );
+
+      rerender(createProps());
+
+      await expectStartedOnce(result);
+    });
+
+    it('should start when run is enabled with invalid steps that are later replaced', async () => {
+      const { rerender, result } = setup({ run: false, steps: invalidSteps });
+
+      rerender(createProps({ steps: invalidSteps }));
+      expect(result.current.state.status).toBe(STATUS.WAITING);
+
+      rerender(createProps());
+
+      await expectStartedOnce(result);
+    });
+
+    it('should be READY when steps load before run', async () => {
+      const { rerender, result } = setup({ run: false, steps: [] });
+
+      expect(result.current.state.status).toBe(STATUS.IDLE);
+
+      rerender(createProps({ run: false }));
+      expect(result.current.state.status).toBe(STATUS.READY);
+
+      rerender(createProps());
+
+      await expectStartedOnce(result);
+    });
+
+    it('should start at initialStepIndex when controls.start() is called before steps load', async () => {
+      const { rerender, result } = setup({ initialStepIndex: 1, run: false, steps: [] });
+
       act(() => {
         result.current.controls.start();
       });
 
       expect(result.current.state.status).toBe(STATUS.WAITING);
 
-      // Adding steps while WAITING triggers applyTransitions → RUNNING
-      rerender(createProps({ run: false }));
+      rerender(createProps({ initialStepIndex: 1, run: false }));
+
+      await expectStartedOnce(result, 1);
+    });
+
+    it.each([
+      { name: 'with the steps', early: false },
+      { name: 'before the steps', early: true },
+    ])('should use the latest initialStepIndex when it changes $name', async ({ early }) => {
+      const { rerender, result } = setup({ steps: [] });
+
+      if (early) {
+        rerender(createProps({ initialStepIndex: 2, steps: [] }));
+      }
+
+      expect(mockOnEvent).not.toHaveBeenCalled();
+
+      rerender(createProps({ initialStepIndex: 2 }));
+
+      await expectStartedOnce(result, 2);
+    });
+
+    it.each([
+      { name: 'with the steps', early: false },
+      { name: 'before the steps', early: true },
+    ])(
+      'should fire TOUR_START with the START action when stepIndex changes $name',
+      async ({ early }) => {
+        const { rerender, result } = setup({ stepIndex: 0, steps: [] });
+
+        if (early) {
+          rerender(createProps({ stepIndex: 1, steps: [] }));
+        }
+
+        expect(mockOnEvent).not.toHaveBeenCalled();
+
+        rerender(createProps({ stepIndex: 1 }));
+
+        await expectStartedOnce(result, 1);
+      },
+    );
+
+    it.each([99, -1])(
+      'should start at 0 when run is enabled with an out of bounds initialStepIndex (%i)',
+      async initialStepIndex => {
+        const { rerender, result } = setup({ initialStepIndex, run: false });
+
+        expect(mockOnEvent).not.toHaveBeenCalled();
+
+        rerender(createProps({ initialStepIndex }));
+
+        await expectStartedOnce(result);
+      },
+    );
+
+    it.each([99, -1])(
+      'should start at 0 when run is enabled before steps load with an out of bounds initialStepIndex (%i)',
+      async initialStepIndex => {
+        const { rerender, result } = setup({ initialStepIndex, run: false, steps: [] });
+
+        rerender(createProps({ initialStepIndex, steps: [] }));
+        expect(mockOnEvent).not.toHaveBeenCalled();
+
+        rerender(createProps({ initialStepIndex }));
+
+        await expectStartedOnce(result);
+      },
+    );
+
+    it('should stay paused at 0 with an out of bounds initialStepIndex', async () => {
+      const { rerender, result } = setup({ initialStepIndex: 99, steps: [] });
+
+      rerender(createProps({ initialStepIndex: 99, run: false, steps: [] }));
+      rerender(createProps({ initialStepIndex: 99, run: false }));
+
+      expect(result.current.state).toEqual(
+        expect.objectContaining({ index: 0, status: STATUS.PAUSED }),
+      );
+
+      rerender(createProps({ initialStepIndex: 99 }));
+
+      await expectStartedOnce(result);
+    });
+
+    it.each([
+      {
+        name: 'waiting',
+        sequence: [{ stepIndex: 0, steps: [] }, { stepIndex: 1 }],
+      },
+      {
+        name: 'ready',
+        sequence: [{ run: false, stepIndex: 0 }, { run: false, stepIndex: 1 }, { stepIndex: 1 }],
+      },
+      {
+        name: 'paused before steps load',
+        sequence: [
+          { stepIndex: 0, steps: [] },
+          { run: false, stepIndex: 0, steps: [] },
+          { run: false, stepIndex: 1 },
+          { stepIndex: 1 },
+        ],
+      },
+    ])(
+      'should show the first beacon when stepIndex changes while $name',
+      async ({ sequence }: { sequence: Array<Partial<Props>> }) => {
+        const withBeacon = (props: Partial<Props>) => ({ steps: beaconSteps, ...props });
+        const { rerender, result } = setup(withBeacon(sequence[0]));
+
+        sequence.slice(1).forEach(props => rerender(createProps(withBeacon(props))));
+
+        await expectStartedOnce(result, 1);
+        await waitFor(() => {
+          expect(mockOnEvent).toHaveBeenCalledWith(
+            expect.objectContaining({ type: EVENTS.BEACON, index: 1 }),
+            expectControls(),
+          );
+        });
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ type: EVENTS.STEP_BEFORE, action: ACTIONS.UPDATE, index: 1 }),
+          expectControls(),
+        );
+      },
+    );
+
+    it('should keep stepIndex changes as navigation while paused mid-tour', async () => {
+      const { rerender } = setup({ stepIndex: 0, steps: beaconSteps });
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      rerender(createProps({ run: false, stepIndex: 0, steps: beaconSteps }));
+      rerender(createProps({ run: false, stepIndex: 1, steps: beaconSteps }));
+      rerender(createProps({ run: false, stepIndex: 2, steps: beaconSteps }));
+      rerender(createProps({ stepIndex: 2, steps: beaconSteps }));
 
       await waitFor(() => {
-        expect(result.current.state.status).toBe(STATUS.RUNNING);
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ type: EVENTS.STEP_BEFORE, action: ACTIONS.NEXT, index: 2 }),
+          expectControls(),
+        );
       });
+    });
+
+    it.each([true, false])('should report invalid steps on mount (run: %s)', run => {
+      setup({ debug: true, run, steps: invalidSteps });
+
+      expect(mockOnEvent).toHaveBeenCalledTimes(1);
+      expect(mockOnEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ type: EVENTS.ERROR, error: new Error('Steps are not valid') }),
+        expectControls(),
+      );
+      expect(consoleLogSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/^tour %ctarget is missing from the step%c /),
+        'font-weight: bold',
+        'color: gray; font-weight: normal',
+      );
+    });
+
+    it.each([
+      ['without a target', invalidSteps, { target: '', content: 'No target' }],
+      ['with a null target', [{ target: null, content: 'Null' }], { target: '', content: 'Null' }],
+      ['that are not objects', ['step'], { target: '', content: '' }],
+      ['that are null', null, { target: '', content: '' }],
+    ])('should report a step with the defaults for steps %s', (_, steps, expected) => {
+      setup({ locale: { next: 'Go' }, steps: steps as unknown as Step[] });
+
+      expect(mockOnEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: EVENTS.ERROR,
+          step: expect.objectContaining({
+            ...expected,
+            locale: expect.objectContaining({ next: 'Go', skip: 'Skip' }),
+            styles: expect.objectContaining({ tooltip: expect.any(Object) }),
+          }),
+        }),
+        expectControls(),
+      );
+    });
+
+    it('should not finish when stepIndex is out of bounds before the tour runs', async () => {
+      const { rerender, result } = setup({ run: false, stepIndex: 5, steps: [] });
+
+      rerender(createProps({ run: false, stepIndex: 5 }));
+      expect(result.current.state.status).toBe(STATUS.READY);
+
+      rerender(createProps({ run: false, stepIndex: 1 }));
+      rerender(createProps({ stepIndex: 1 }));
+
+      await expectStartedOnce(result, 1);
+    });
+
+    it('should log when a running tour has an out of bounds stepIndex', async () => {
+      const { result } = setup({ debug: true, stepIndex: 5 });
+
+      await waitFor(() => expect(result.current.state.status).toBe(STATUS.FINISHED));
+
+      expect(consoleLogSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/^tour %cstepIndex is out of bounds%c /),
+        'font-weight: bold',
+        'color: gray; font-weight: normal',
+        5,
+      );
+    });
+
+    it('should not start when steps load as run is disabled', () => {
+      const { rerender, result } = setup({ steps: [] });
+
+      rerender(createProps({ run: false }));
+
+      expect(result.current.state.status).toBe(STATUS.PAUSED);
+      expect(result.current.store.current.isStarted()).toBe(false);
+      expect(getTourStarts()).toHaveLength(0);
+    });
+
+    it('should keep running the last valid steps when invalid ones arrive', async () => {
+      const { rerender, result } = setup({});
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      rerender(createProps({ steps: invalidSteps }));
+      act(() => {
+        result.current.controls.next();
+      });
+
+      await waitFor(() => {
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: EVENTS.TOOLTIP,
+            index: 1,
+            step: expect.objectContaining({ target: '.step-2' }),
+          }),
+          expectControls(),
+        );
+      });
+    });
+
+    it('should continue a running tour when emptied steps return', async () => {
+      const { rerender } = setup({ stepIndex: 0 });
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      rerender(createProps({ stepIndex: 1, steps: [] }));
+      rerender(createProps({ stepIndex: 1 }));
+
+      await waitFor(() => {
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ type: EVENTS.STEP_BEFORE, index: 1 }),
+          expectControls(),
+        );
+      });
+      expect(getTourStarts()).toHaveLength(1);
+    });
+
+    it.each([
+      { name: 'resume when the same steps', props: {}, nextSteps: testSteps, index: 2 },
+      { name: 'start over when different steps', props: {}, nextSteps: beaconSteps, index: 0 },
+      {
+        name: 'use initialStepIndex when different steps',
+        props: { initialStepIndex: 1 },
+        nextSteps: beaconSteps,
+        index: 1,
+      },
+    ])(
+      'should $name load after being emptied while paused',
+      async ({ index, nextSteps, props }) => {
+        const { rerender, result } = setup(props);
+
+        await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+        act(() => {
+          result.current.controls.go(2);
+        });
+        await waitFor(() => {
+          expect(mockOnEvent).toHaveBeenCalledWith(
+            expect.objectContaining({ type: EVENTS.TOOLTIP, index: 2 }),
+            expectControls(),
+          );
+        });
+
+        rerender(createProps({ ...props, run: false }));
+        rerender(createProps({ ...props, run: false, steps: [] }));
+        rerender(createProps({ ...props, run: false, steps: nextSteps }));
+
+        expect(result.current.state).toEqual(
+          expect.objectContaining({ index, status: STATUS.PAUSED }),
+        );
+      },
+    );
+
+    it('should keep navigation actions after an indexed start on a running tour', async () => {
+      const props = { stepIndex: 0, steps: beaconSteps };
+      const { rerender, result } = setup(props);
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      act(() => {
+        result.current.controls.start(0);
+      });
+      rerender(createProps({ ...props, stepIndex: 1 }));
+
+      await waitFor(() => {
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ type: EVENTS.STEP_BEFORE, action: ACTIONS.NEXT, index: 1 }),
+          expectControls(),
+        );
+      });
+    });
+
+    it('should fire TOUR_STATUS for reset() after stop()', async () => {
+      const { result } = setup({});
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      act(() => {
+        result.current.controls.stop();
+      });
+      act(() => {
+        result.current.controls.reset();
+      });
+
+      expect(mockOnEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ type: EVENTS.TOUR_STATUS, action: ACTIONS.RESET }),
+        expectControls(),
+      );
+    });
+
+    it('should not carry the last action to a new tour when stopped without steps', async () => {
+      const { rerender, result } = setup({});
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      act(() => {
+        result.current.controls.next();
+      });
+      await waitFor(() => {
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ type: EVENTS.TOOLTIP, index: 1 }),
+          expectControls(),
+        );
+      });
+
+      rerender(createProps({ run: false, steps: [] }));
+      mockOnEvent.mockClear();
+      rerender(createProps({ steps: beaconSteps }));
+
+      await expectStartedOnce(result);
+      await waitFor(() => {
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ type: EVENTS.BEACON, index: 0 }),
+          expectControls(),
+        );
+      });
+    });
+
+    it('should check initialStepIndex against steps that change with it', async () => {
+      const { rerender, result } = setup({ run: false, steps: testSteps.slice(0, 1) });
+
+      rerender(createProps({ initialStepIndex: 2, run: false }));
+      expect(mockOnEvent).not.toHaveBeenCalled();
+
+      act(() => {
+        result.current.controls.start();
+      });
+
+      await expectStartedOnce(result, 2);
+    });
+
+    it('should end a paused controlled tour when stepIndex moves past the last step', async () => {
+      const { rerender, result } = setup({ stepIndex: 2 });
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      rerender(createProps({ run: false, stepIndex: 2 }));
+      rerender(createProps({ run: false, stepIndex: 3 }));
+
+      await waitFor(() => {
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ type: EVENTS.TOUR_END, index: 2 }),
+          expectControls(),
+        );
+      });
+      expect(result.current.state.status).toBe(STATUS.FINISHED);
+    });
+
+    it('should keep a controlled tour running when shorter steps arrive before stepIndex', async () => {
+      const nextSteps = beaconSteps.slice(0, 2);
+      const { rerender, result } = setup({ stepIndex: 2 });
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      rerender(createProps({ stepIndex: 2, steps: nextSteps }));
+      expect(result.current.state.status).toBe(STATUS.RUNNING);
+
+      rerender(createProps({ stepIndex: 0, steps: nextSteps }));
+
+      await waitFor(() => {
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ type: EVENTS.STEP_BEFORE, index: 0 }),
+          expectControls(),
+        );
+      });
+    });
+
+    it('should continue after next() is called in the same update that empties the steps', async () => {
+      const { rerender, result } = setup({});
+
+      await waitFor(() => {
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ type: EVENTS.TOOLTIP, index: 0 }),
+          expectControls(),
+        );
+      });
+
+      // eslint-disable-next-line testing-library/no-unnecessary-act -- batches both updates
+      act(() => {
+        result.current.controls.next();
+        rerender(createProps({ steps: [] }));
+      });
+      rerender(createProps());
+
+      await waitFor(() => {
+        expect(mockOnEvent).toHaveBeenCalledWith(
+          expect.objectContaining({ type: EVENTS.TOOLTIP, index: 1 }),
+          expectControls(),
+        );
+      });
+      expect(mockOnEvent).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: EVENTS.TOUR_END }),
+        expectControls(),
+      );
+    });
+
+    it('should restart at 0 when reset(true) is called without steps', async () => {
+      const props = { initialStepIndex: 1 };
+      const { rerender, result } = setup(props);
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      rerender(createProps({ ...props, steps: [] }));
+      act(() => {
+        result.current.controls.reset(true);
+      });
+      rerender(createProps({ ...props, steps: beaconSteps }));
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(2));
+      expect(getTourStarts()[1][0].index).toBe(0);
+    });
+
+    it.each(['next', 'prev', 'close'] as const)(
+      'should ignore controls.%s() while a running tour has no steps',
+      async method => {
+        const { rerender, result } = setup({ initialStepIndex: 1 });
+
+        await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+        rerender(createProps({ initialStepIndex: 1, steps: [] }));
+        act(() => {
+          result.current.controls[method]();
+        });
+        rerender(createProps({ initialStepIndex: 1 }));
+
+        expect(result.current.state).toEqual(
+          expect.objectContaining({ index: 1, status: STATUS.RUNNING }),
+        );
+      },
+    );
+
+    it('should fire TOUR_END with the last step when skipped without steps', async () => {
+      const { rerender, result } = setup({ initialStepIndex: 2 });
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      rerender(createProps({ initialStepIndex: 2, steps: [] }));
+      act(() => {
+        result.current.controls.skip();
+      });
+
+      expect(mockOnEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: EVENTS.TOUR_END,
+          action: ACTIONS.SKIP,
+          index: 2,
+          status: STATUS.SKIPPED,
+          step: expect.objectContaining({ target: '.step-3' }),
+        }),
+        expectControls(),
+      );
+    });
+
+    it('should fire TOUR_END with the index of the last step when stepIndex changes without steps', async () => {
+      const { rerender, result } = setup({ stepIndex: 0 });
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      rerender(createProps({ stepIndex: 2, steps: [] }));
+      act(() => {
+        result.current.controls.skip();
+      });
+
+      expect(mockOnEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: EVENTS.TOUR_END,
+          index: 0,
+          step: expect.objectContaining({ target: '.step-1' }),
+        }),
+        expectControls(),
+      );
+    });
+
+    it('should keep the last valid steps when a render with new ones is discarded', async () => {
+      const { rerender, result } = setupSuspense();
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      rerender({ steps: [{ target: '.discarded', content: 'Discarded' }] }, true);
+      rerender({ steps: invalidSteps });
+
+      expect(result.current.step?.target).toBe('.step-1');
+
+      act(() => {
+        result.current.controls.next();
+      });
+
+      await waitFor(() => expect(result.current.step?.target).toBe('.step-2'));
+      expect(result.current.state.status).toBe(STATUS.RUNNING);
+    });
+
+    it('should not fire TOUR_END with a step from a discarded render', async () => {
+      const { rerender, result } = setupSuspense();
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      rerender({ steps: [{ target: '.discarded', content: 'Discarded' }] }, true);
+      rerender({ steps: [] });
+      act(() => {
+        result.current.controls.skip();
+      });
+
+      expect(mockOnEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: EVENTS.TOUR_END,
+          step: expect.objectContaining({ target: '.step-1' }),
+        }),
+        expectControls(),
+      );
+    });
+
+    it('should wait for steps when they are null', async () => {
+      const { rerender, result } = setup({ steps: null as unknown as Step[] });
+
+      expect(result.current.state.status).toBe(STATUS.WAITING);
+      expect(mockOnEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ type: EVENTS.ERROR }),
+        expectControls(),
+      );
+
+      rerender(createProps());
+
+      await expectStartedOnce(result);
+    });
+
+    it('should keep the index passed to controls.start() before steps load', async () => {
+      const { rerender, result } = setup({ run: false, steps: [] });
+
+      act(() => {
+        result.current.controls.start(2);
+      });
+      expect(mockOnEvent).not.toHaveBeenCalled();
+
+      rerender(createProps({ run: false }));
+
+      await expectStartedOnce(result, 2);
+    });
+
+    it('should stay paused when run is disabled before steps load, and start when re-enabled', async () => {
+      const { rerender, result } = setup({ steps: [] });
+
+      rerender(createProps({ run: false, steps: [] }));
+      expect(result.current.state.status).toBe(STATUS.PAUSED);
+
+      rerender(createProps({ run: false }));
+      expect(result.current.state.status).toBe(STATUS.PAUSED);
+      expect(mockOnEvent).not.toHaveBeenCalled();
+
+      rerender(createProps());
+
+      await expectStartedOnce(result);
+    });
+
+    it('should wait again when run is toggled before steps load', async () => {
+      const { rerender, result } = setup({ steps: [] });
+
+      rerender(createProps({ run: false, steps: [] }));
+      rerender(createProps({ steps: [] }));
+      expect(result.current.state.status).toBe(STATUS.WAITING);
+
+      rerender(createProps());
+
+      await expectStartedOnce(result);
+    });
+
+    it('should wait for steps after reset(true)', async () => {
+      const { rerender, result } = setup({ run: false, steps: [] });
+
+      act(() => {
+        result.current.controls.reset(true);
+      });
+
+      expect(result.current.state.status).toBe(STATUS.WAITING);
+
+      rerender(createProps({ run: false }));
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+    });
+
+    it('should not restart when steps change after reset()', async () => {
+      const { rerender, result } = setup({});
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      act(() => {
+        result.current.controls.reset();
+      });
+
+      rerender(createProps({ steps: testSteps.slice(0, 2) }));
+
+      expect(result.current.state).toEqual(
+        expect.objectContaining({ size: 2, status: STATUS.READY }),
+      );
+      expect(getTourStarts()).toHaveLength(1);
+    });
+
+    it('should fire TOUR_START when a controlled tour restarts after being skipped', async () => {
+      const { result } = setup({ stepIndex: 0 });
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(1));
+
+      act(() => {
+        result.current.controls.skip();
+      });
+      expect(result.current.state.status).toBe(STATUS.SKIPPED);
+
+      act(() => {
+        result.current.controls.start(0);
+      });
+
+      await waitFor(() => expect(getTourStarts()).toHaveLength(2));
     });
   });
 

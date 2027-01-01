@@ -200,7 +200,6 @@ export function getScrollTo(element: HTMLElement | null, offset: number): number
     const containerHeight = parentElement.clientHeight;
     const margin = containerHeight * 0.2;
 
-    // eslint-disable-next-line unicorn/prefer-ternary
     if (elementTopInContainer >= margin && elementBottomInContainer <= containerHeight - margin) {
       top = parentScrollTop;
     } else {
